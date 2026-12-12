@@ -1,2 +1,2 @@
 # VoiceFast
-语音转文字浏览器插件
+Speech-to-text browser plugin
