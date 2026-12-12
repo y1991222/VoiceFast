@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "小旭-语音输入助手",
+  "name": "VoiceFast",
   "version": "1.2.0",
-  "description": "悬浮球版语音输入，支持自定义快捷键",
+  "description": "Floating voice input with a customizable shortcut",
   "permissions": [
     "activeTab",
     "scripting",
@@ -18,7 +18,11 @@
     "service_worker": "background.js"
   },
   "action": {
-    "default_title": "语音输入助手"
+    "default_title": "VoiceFast",
+    "default_icon": {
+      "16": "icons/icon128.png",
+      "32": "icons/icon128.png"
+    }
   },
   "web_accessible_resources": [
     {
@@ -32,7 +36,7 @@
         "default": "Ctrl+Shift+V",
         "mac": "Command+Shift+V"
       },
-      "description": "开启/关闭语音输入"
+      "description": "Toggle voice input"
     }
   },
   "icons": {
@@ -40,12 +44,5 @@
     "32": "icons/icon128.png",
     "48": "icons/icon128.png",
     "128": "icons/icon128.png"
-  },
-  "action": {
-    "default_title": "小旭-您的语音输入助手",
-    "default_icon": {
-      "16": "icons/icon128.png",
-      "32": "icons/icon128.png"
-    }
   }
 }
