@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html {
+      width: fit-content;
+      border-radius: 16px;
+      overflow: hidden;
+      background: transparent;
+    }
+    body {
+      width: 284px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(135deg, #f5f7fa 0%, #e4e8ec 100%);
+      padding: 16px 16px 14px;
+      border-radius: 16px;
+      overflow: hidden;
+    }
+    .header { text-align: center; margin-bottom: 20px; }
+    .header h1 {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-size: 18px;
+      color: #333;
+      font-weight: 600;
+    }
+    .header h1 .logo {
+      width: 22px;
+      height: 22px;
+      display: block;
+      object-fit: contain;
+      border-radius: 6px;
+    }
+    .header p { font-size: 12px; color: #888; margin-top: 4px; }
+
+    .status-card {
+      background: #fff; border-radius: 12px; padding: 16px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08); margin-bottom: 16px;
+    }
+    .status-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 8px 0; border-bottom: 1px solid #f0f0f0;
+    }
+    .status-row:last-child { border-bottom: none; }
+    .status-label { font-size: 13px; color: #666; }
+    .status-value { font-size: 13px; color: #333; font-weight: 500; }
+
+    .btn-group { display: flex; gap: 10px; margin-bottom: 12px; }
+    .btn {
+      flex: 1; padding: 12px; border: none; border-radius: 8px;
+      font-size: 14px; font-weight: 500; cursor: pointer; transition: all 0.2s;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: #fff;
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(102,126,234,0.4); }
+    .btn-primary.is-live {
+      background: linear-gradient(135deg, #e07a5f 0%, #c4493a 100%);
+    }
+    .btn-primary.is-live:hover { box-shadow: 0 4px 12px rgba(196,73,58,0.35); }
+    .btn-secondary { background: #f0f0f0; color: #666; }
+    .btn-secondary:hover { background: #e0e0e0; }
+    .btn-secondary.is-open { background: #e4e7f5; color: #3d4a86; }
+    .btn-ghost {
+      display: block;
+      width: 100%;
+      margin-bottom: 12px;
+      padding: 8px 12px;
+      border: 1px solid #d5eee4;
+      border-radius: 8px;
+      background: transparent;
+      color: #1d7a64;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .btn-ghost:hover { background: #eefaf5; }
+
+    .hint {
+      font-size: 12px;
+      color: #a33;
+      text-align: center;
+      line-height: 1.45;
+      margin: -4px 0 12px;
+    }
+
+    #reportWrap {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 0.28s ease, margin 0.28s ease;
+      margin-bottom: 0;
+    }
+    #reportWrap.open {
+      grid-template-rows: 1fr;
+      margin-bottom: 16px;
+    }
+    #reportArea { min-height: 0; overflow: hidden; }
+    .report-content {
+      background: #fff; border-radius: 12px; padding: 16px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+      font-size: 13px; color: #555;
+    }
+    .report-content h3 { font-size: 15px; color: #333; margin-bottom: 10px; }
+    .report-content p { margin-bottom: 6px; }
+    .report-texts {
+      margin-top: 10px; padding-top: 10px; border-top: 1px dashed #eee;
+      max-height: 120px; overflow-y: auto; font-size: 12px; color: #666;
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .report-texts .line { word-break: break-all; }
+    .report-texts .muted { color: #aaa; }
+
+    .footer {
+      display: block;
+      width: 100%;
+      padding: 0;
+      border: none;
+      background: transparent;
+      text-align: center;
+      font-size: 11px;
+      line-height: 1.45;
+      color: #6d86c9;
+      cursor: pointer;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+    .footer:hover { color: #4d68b0; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1><img class="logo" src="icons/icon128.png" alt="">语音输入助手</h1>
+    <p>在任何输入框中语音转文字</p>
+  </div>
+
+  <div class="status-card">
+    <div class="status-row">
+      <span class="status-label">今日</span>
+      <span class="status-value" id="todayChars">0 字 · 0 秒</span>
+    </div>
+    <div class="status-row">
+      <span class="status-label">累计</span>
+      <span class="status-value" id="totalDuration">0 字 · 0 秒</span>
+    </div>
+  </div>
+
+  <div class="btn-group">
+    <button class="btn btn-primary" id="toggleBtn" type="button">启动识别</button>
+    <button class="btn btn-secondary" id="reportBtn" type="button" aria-expanded="false">查看报告</button>
+  </div>
+
+  <button class="btn-ghost" id="showBallBtn" type="button">隐藏语音球</button>
+
+  <p id="hint" class="hint" hidden></p>
+
+  <div id="reportWrap">
+    <div id="reportArea"></div>
+  </div>
+
+  <button class="footer" id="shortcutLink" type="button">
+    快捷键：Ctrl+Shift+V（点击修改）
+  </button>
+
+  <script src="popup.js"></script>
+</body>
+</html>
