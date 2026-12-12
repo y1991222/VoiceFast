@@ -8,6 +8,16 @@ document.addEventListener('DOMContentLoaded', async () => {
   const hintEl = document.getElementById('hint');
   const showBallBtn = document.getElementById('showBallBtn');
   const shortcutLink = document.getElementById('shortcutLink');
+  const feedbackLink = document.getElementById('feedbackLink');
+  const closeBtn = document.getElementById('closeBtn');
+
+  closeBtn.addEventListener('click', () => {
+    if (window.parent !== window) {
+      window.parent.postMessage({ source: 'voicefast-popup', action: 'close' }, '*');
+      return;
+    }
+    window.close();
+  });
 
   function publishPopupHeight() {
     if (window.parent === window) return;
@@ -22,11 +32,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   publishPopupHeight();
 
   const ERROR_TEXT = {
-    'not-allowed': '麦克风权限被拒绝，请在地址栏允许后重试',
-    'service-not-allowed': '当前页面不允许使用语音识别',
-    'audio-capture': '没有检测到可用的麦克风',
-    network: '语音识别需要联网，请检查网络',
-    'language-not-supported': '当前语言不受支持'
+    'not-allowed': 'Microphone permission was denied. Allow it in the address bar and try again.',
+    'service-not-allowed': 'Voice input is not allowed on this page.',
+    'audio-capture': 'No microphone was found.',
+    network: 'Voice input needs a network connection.',
+    'language-not-supported': 'This language is not supported.'
   };
 
   function todayKey() {
@@ -36,14 +46,19 @@ document.addEventListener('DOMContentLoaded', async () => {
     return `${now.getFullYear()}-${month}-${day}`;
   }
 
+  function formatCount(count) {
+    const total = count || 0;
+    return total === 1 ? '1 char' : `${total} chars`;
+  }
+
   function formatDuration(ms) {
     const totalSeconds = Math.max(0, Math.round((ms || 0) / 1000));
-    if (totalSeconds < 60) return `${totalSeconds} 秒`;
+    if (totalSeconds < 60) return totalSeconds === 1 ? '1 sec' : `${totalSeconds} sec`;
     const hours = Math.floor(totalSeconds / 3600);
     const minutes = Math.floor((totalSeconds % 3600) / 60);
-    if (hours <= 0) return `${minutes} 分钟`;
-    if (minutes === 0) return `${hours} 小时`;
-    return `${hours} 小时 ${minutes} 分钟`;
+    if (hours <= 0) return minutes === 1 ? '1 min' : `${minutes} min`;
+    if (minutes === 0) return hours === 1 ? '1 hr' : `${hours} hr`;
+    return `${hours} hr ${minutes} min`;
   }
 
   function normalize(raw) {
@@ -68,8 +83,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   function applyStats(stats) {
     const today = todayKey();
     const todayRecord = stats.history.find((item) => item.date === today);
-    todayCharsEl.textContent = `${todayRecord?.chars || 0} 字 · ${formatDuration(todayRecord?.duration)}`;
-    totalDurationEl.textContent = `${stats.totalChars || 0} 字 · ${formatDuration(stats.totalDuration)}`;
+    todayCharsEl.textContent = `${formatCount(todayRecord?.chars)} · ${formatDuration(todayRecord?.duration)}`;
+    totalDurationEl.textContent = `${formatCount(stats.totalChars)} · ${formatDuration(stats.totalDuration)}`;
   }
 
   function renderReport(stats) {
@@ -82,13 +97,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     const texts = Array.isArray(todayRecord.texts) ? todayRecord.texts.slice(-5) : [];
     const recent = texts.length
       ? texts.map((text) => `<span class="line">${escapeHtml(text)}</span>`).join('')
-      : '<span class="line muted">暂无记录</span>';
+      : '<span class="line muted">No entries yet</span>';
 
     reportArea.innerHTML = `
       <div class="report-content">
-        <h3>使用报告</h3>
-        <p><b>今日</b> ${todayRecord.chars || 0} 字 · ${formatDuration(todayRecord.duration)}</p>
-        <p><b>累计</b> ${stats.totalChars || 0} 字 · ${formatDuration(stats.totalDuration)}</p>
+        <h3>Usage report</h3>
+        <p><b>Today</b> ${formatCount(todayRecord.chars)} · ${formatDuration(todayRecord.duration)}</p>
+        <p><b>Total</b> ${formatCount(stats.totalChars)} · ${formatDuration(stats.totalDuration)}</p>
         <div class="report-texts">${recent}</div>
       </div>
     `;
@@ -105,20 +120,20 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   function setToggleUi(listening) {
-    toggleBtn.textContent = listening ? '停止识别' : '启动识别';
+    toggleBtn.textContent = listening ? 'Stop' : 'Start';
     toggleBtn.classList.toggle('is-live', listening);
     toggleBtn.setAttribute('aria-pressed', listening ? 'true' : 'false');
   }
 
   function setBallUi(hidden) {
-    showBallBtn.textContent = hidden ? '显示语音球' : '隐藏语音球';
+    showBallBtn.textContent = hidden ? 'Show ball' : 'Hide ball';
     showBallBtn.setAttribute('aria-pressed', hidden ? 'false' : 'true');
   }
 
   function setReportOpen(open) {
     reportWrap.classList.toggle('open', open);
     reportBtn.classList.toggle('is-open', open);
-    reportBtn.textContent = open ? '收起报告' : '查看报告';
+    reportBtn.textContent = open ? 'Hide report' : 'Report';
     reportBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
   }
 
@@ -142,13 +157,13 @@ document.addEventListener('DOMContentLoaded', async () => {
   toggleBtn.addEventListener('click', async () => {
     showHint('');
     if (!globalThis.chrome?.scripting) {
-      showHint('请在扩展弹窗里使用这个按钮');
+      showHint('Use this button from the extension panel.');
       return;
     }
     try {
       const tab = await activeTab();
       if (!tab?.id) {
-        showHint('找不到当前标签页');
+        showHint('Cannot find the current tab.');
         return;
       }
 
@@ -177,8 +192,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
       setToggleUi(!!injected?.result?.isListening);
     } catch (error) {
-      console.error('切换识别失败', error);
-      showHint('这个页面不能使用语音识别，请换一个普通网页后再试');
+      console.error('Failed to toggle voice input', error);
+      showHint('Voice input cannot run on this page. Try a normal web page.');
     }
   });
 
@@ -196,16 +211,28 @@ document.addEventListener('DOMContentLoaded', async () => {
     chrome.tabs.create({ url });
   });
 
+  feedbackLink.addEventListener('click', () => {
+    const url = 'https://github.com/y1991222/VoiceFast/issues/new?' + new URLSearchParams({
+      title: 'Feedback',
+      body: 'Describe the problem or the change you want:\n\n'
+    }).toString();
+    if (globalThis.chrome?.tabs?.create) {
+      chrome.tabs.create({ url });
+      return;
+    }
+    window.open(url, '_blank', 'noopener');
+  });
+
   showBallBtn.addEventListener('click', async () => {
     showHint('');
     if (!globalThis.chrome?.scripting) {
-      showHint('请在扩展弹窗里使用这个按钮');
+      showHint('Use this button from the extension panel.');
       return;
     }
     try {
       const tab = await activeTab();
       if (!tab?.id) {
-        showHint('找不到当前标签页');
+        showHint('Cannot find the current tab.');
         return;
       }
       let [injected] = await chrome.scripting.executeScript({
@@ -231,8 +258,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
       setBallUi(!!injected?.result?.hidden);
     } catch (error) {
-      console.error('切换语音球失败', error);
-      showHint('这个页面不能切换语音球，请换一个普通网页');
+      console.error('Failed to toggle the voice ball', error);
+      showHint('The voice ball cannot be changed on this page. Try a normal web page.');
     }
   });
 
@@ -246,7 +273,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       renderReport(stats);
       setReportOpen(true);
     } catch (error) {
-      console.error('打开报告失败', error);
+      console.error('Failed to open the report', error);
       renderReport(normalize(null));
       setReportOpen(true);
     }
@@ -256,7 +283,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     chrome.runtime.onMessage.addListener((message) => {
       if (message?.action !== 'voice_status') return;
       setToggleUi(!!message.isListening);
-      showHint(message.error ? (ERROR_TEXT[message.error] || '语音识别中断了') : '');
+      showHint(message.error ? (ERROR_TEXT[message.error] || 'Voice input stopped.') : '');
     });
   }
 
@@ -272,7 +299,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   try {
     await refreshStats();
   } catch (error) {
-    console.error('读取统计失败', error);
+    console.error('Failed to read stats', error);
   }
 
   if (globalThis.chrome?.scripting) {

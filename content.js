@@ -16,15 +16,15 @@
   let softFailures = 0;
   let statsQueue = Promise.resolve();
   const HIDDEN_KEY = 'voiceFastBallHidden';
-  // Chrome 单次识别大约 60 秒就会结束，提前换一场新会话，听写才不会自己停。
+  // Chrome ends a recognition session after about 60 seconds. Start a new one early so dictation keeps going.
   const SESSION_MS = 42000;
 
   const ERROR_TEXT = {
-    'not-allowed': '请允许麦克风后再试',
-    'service-not-allowed': '当前页面不能使用语音识别',
-    'audio-capture': '没有检测到麦克风',
-    network: '语音识别需要联网',
-    'language-not-supported': '当前语言不受支持'
+    'not-allowed': 'Allow the microphone and try again',
+    'service-not-allowed': 'Voice input is not allowed on this page',
+    'audio-capture': 'No microphone was found',
+    network: 'Voice input needs a network connection',
+    'language-not-supported': 'This language is not supported'
   };
 
   const BALL_CSS = `
@@ -239,7 +239,7 @@
       <style>${BALL_CSS}</style>
       <div class="toast" role="status"></div>
       <div class="menu" hidden>
-        <button type="button" class="hide-btn">隐藏</button>
+        <button type="button" class="hide-btn">Hide</button>
       </div>
       <div class="stage">
         <span class="ripple"></span>
@@ -380,7 +380,7 @@
     if (!host?.isConnected) createVoiceBall();
     host.style.display = '';
     host.classList.toggle('listening', isListening);
-    host.title = isListening ? '正在聆听，点击停止' : '点击开始语音输入，右键可隐藏';
+    host.title = isListening ? 'Listening. Click to stop' : 'Click to start. Right-click to hide';
   }
 
   function showToast(text) {
@@ -432,7 +432,7 @@
       mutator(current);
       await chrome.storage.local.set({ voiceStats: current });
     }).catch((error) => {
-      console.error('统计写入失败', error);
+      console.error('Failed to save stats', error);
     });
   }
 
@@ -525,7 +525,7 @@
     if (failed) {
       softFailures += 1;
       if (softFailures > 6) {
-        showToast('识别连接中断了，请再点一次开始');
+        showToast('Voice input disconnected. Click to start again');
         stopListening('network');
         return;
       }
@@ -556,7 +556,7 @@
 
     const rec = new SpeechCtor();
     recognition = rec;
-    rec.lang = 'zh-CN';
+    rec.lang = navigator.language || 'en-US';
     rec.continuous = true;
     rec.interimResults = true;
 
@@ -588,7 +588,7 @@
         recycleSession(true);
         return;
       }
-      showToast(ERROR_TEXT[code] || '识别中断了');
+      showToast(ERROR_TEXT[code] || 'Voice input stopped');
       stopListening(code);
     };
 
@@ -603,7 +603,7 @@
       if (recognition === rec) recognition = null;
       softFailures += 1;
       if (softFailures > 6) {
-        showToast('无法开始识别，请再点一次');
+        showToast('Could not start. Click to try again');
         stopListening('not-allowed');
         return false;
       }
@@ -641,7 +641,7 @@
   function startListening() {
     const SpeechCtor = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechCtor) {
-      showToast('当前浏览器不支持语音识别');
+      showToast('This browser does not support voice input');
       notifyStatus('service-not-allowed');
       return false;
     }
@@ -730,12 +730,16 @@
           background: #f3f6f8;
         }
       </style>
-      <iframe title="语音输入助手"></iframe>
+      <iframe title="VoiceFast"></iframe>
     `;
     const frame = shadow.querySelector('iframe');
     popupMessageHandler = (event) => {
       if (event.source !== frame.contentWindow) return;
       if (event.data?.source !== 'voicefast-popup') return;
+      if (event.data.action === 'close') {
+        closeExtensionPopup();
+        return;
+      }
       const height = Math.max(200, Math.min(640, Number(event.data.height) || 348));
       frame.style.height = `${height}px`;
     };
